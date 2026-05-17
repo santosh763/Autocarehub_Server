@@ -33,9 +33,18 @@ export const register = async (req: Request, res: Response) => {
       [name, email, hashedPassword, role]
     );
 
+    const user = result.rows[0];
+
+    const token = signToken({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
     return res.status(201).json({
       message: "User registered successfully",
-      user: result.rows[0],
+      user,
+      token,
     });
   } catch (error) {
     console.error(error);

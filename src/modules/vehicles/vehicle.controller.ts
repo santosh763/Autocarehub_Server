@@ -5,18 +5,20 @@ import pool from "../../config/db.js";
 export const addVehicle = async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
-    const { registration_number, model, year, brand } = req.body;
+    const { registration_number, model, year, brand, vehicle_type } = req.body;
 
     if (!brand || !model || !year || !registration_number) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
+    const type = vehicle_type || 'car';
+
     const result = await pool.query(
       `INSERT INTO vehicles 
-       (user_id, brand, model, year, registration_number)
-       VALUES ($1, $2, $3, $4, $5)
+       (user_id, brand, model, year, registration_number, vehicle_type)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
-      [userId, brand, model, year, registration_number]
+      [userId, brand, model, year, registration_number, type]
     );
 
     return res.status(201).json({
@@ -40,7 +42,7 @@ export const getMyVehicles = async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     const result = await pool.query(
-      `SELECT id, brand, model, year, registration_number, created_at
+      `SELECT id, brand, model, year, registration_number, vehicle_type, created_at
        FROM vehicles
        WHERE user_id = $1
        ORDER BY created_at DESC`,
@@ -60,7 +62,7 @@ export const updateVehicle = async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const vehicleId = req.params.id;
-    const { brand, model, year } = req.body;
+    const { brand, model, year, vehicle_type } = req.body;
 
     const vehicleResult = await pool.query(
       `SELECT * FROM vehicles WHERE id = $1`,
@@ -80,13 +82,14 @@ export const updateVehicle = async (req: Request, res: Response) => {
     const updatedBrand = brand ?? vehicle.brand;
     const updatedModel = model ?? vehicle.model;
     const updatedYear = year ?? vehicle.year;
+    const updatedType = vehicle_type ?? vehicle.vehicle_type;
 
     const updated = await pool.query(
       `UPDATE vehicles
-       SET brand = $1, model = $2, year = $3
-       WHERE id = $4
+       SET brand = $1, model = $2, year = $3, vehicle_type = $4
+       WHERE id = $5
        RETURNING *`,
-      [updatedBrand, updatedModel, updatedYear, vehicleId]
+      [updatedBrand, updatedModel, updatedYear, updatedType, vehicleId]
     );
 
     return res.json({

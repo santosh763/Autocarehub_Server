@@ -3,4 +3,5 @@ export interface CreateVehicleDTO {
   model: string;
   year: number;
   registration_number: string;
+  vehicle_type?: string;
 }
